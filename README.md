@@ -1,17 +1,28 @@
-# mptms_mobile
+## Project Setup (Firebase Configuration)
 
-A new Flutter project.
+Because Firebase configuration files are excluded from version control, follow these steps after cloning the repository to run the app locally:
 
-## Getting Started
+### Prerequisites
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) installed and configured
+- [Firebase CLI](https://firebase.google.com/docs/cli) and [FlutterFire CLI](https://firebase.flutter.dev/docs/cli/) installed (`dart pub global activate flutterfire_cli`)
+- Access to the team's Firebase project (ask the repository owner to add your Google account to the Firebase Console)
 
-This project is a starting point for a Flutter application.
+### 1. Install Dependencies
+```bash
+git clone https://github.com/Hakiimi-abdi/mptms_mobile
+cd mptms_mobile
+flutter pub get
+```
+### 2. Configure Firebase
+​Log in to Firebase and regenerate the local configuration files (lib/firebase_options.dart and android/app/google-services.json):
+```bash
+firebase login
+flutterfire configure
+```
+When prompted, select the Firebase project and choose Android and IOS.
+​(Alternative: You can also download google-services.json directly from Firebase Console > Project Settings > Your Apps and place it inside android/app/.)
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+​### 3. Run the App
+```bash
+flutter run
+```
