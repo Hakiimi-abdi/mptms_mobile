@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mptms_mobile/core/theme/app_theme.dart';
+import 'package:mptms_mobile/features/screens/login_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -114,7 +115,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
                               ElevatedButton(
                                 onPressed: () {
-                                  // TODO: context.go('/login') once routing exists
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => LoginScreen(),
+                                    ),
+                                  );
                                 },
                                 child: const Text('Sign in'),
                               ),
