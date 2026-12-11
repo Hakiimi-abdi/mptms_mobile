@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mptms_mobile/core/theme/app_theme.dart';
 import 'package:mptms_mobile/features/models/submission.dart';
 import 'package:mptms_mobile/features/providers/property_provider.dart';
+import 'package:mptms_mobile/features/screens/case_detail_screen.dart';
+import 'package:mptms_mobile/features/screens/house_details_screen.dart';
+import 'package:mptms_mobile/features/screens/payment_detail_screen.dart';
 import 'package:mptms_mobile/features/widgets/submission_tile.dart';
 
 class SubmissionListTab extends ConsumerWidget {
@@ -15,12 +18,28 @@ class SubmissionListTab extends ConsumerWidget {
     this.onAction,
   });
 
-  /// null = show every kind (the "All activity" view).
   final SubmissionKind? kind;
   final String emptyText;
   final String? actionLabel;
   final IconData? actionIcon;
   final VoidCallback? onAction;
+
+  void _open(BuildContext context, Submission s) {
+    switch (s.kind) {
+      case SubmissionKind.property:
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => HouseDetailScreen(houseId: s.id)),
+        );
+      case SubmissionKind.payment:
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => PaymentDetailScreen(docId: s.id)),
+        );
+      case SubmissionKind.complaint:
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => CaseDetailScreen(caseId: s.id)),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,7 +83,10 @@ class SubmissionListTab extends ConsumerWidget {
                       children: [
                         for (var i = 0; i < items.length; i++) ...[
                           if (i > 0) const Divider(height: 1),
-                          SubmissionTile(items[i]),
+                          SubmissionTile(
+                            items[i],
+                            onTap: () => _open(context, items[i]),
+                          ),
                         ],
                       ],
                     ),

@@ -14,6 +14,9 @@ class Payment {
     this.status = PaymentStatus.pending,
     this.submittedBy,
     this.submittedAt,
+    this.verifiedBy,
+    this.verifiedAt,
+    this.txKey,
     this.reason,
     this.receiptNo,
     this.pendingWrite = false,
@@ -30,6 +33,9 @@ class Payment {
   final String? submittedBy;
   final DateTime? submittedAt;
   final String? reason;
+  final String? verifiedBy;
+  final DateTime? verifiedAt;
+  final String? txKey;
   final String? receiptNo;
   final bool pendingWrite;
 
@@ -47,6 +53,9 @@ class Payment {
     'submittedBy': uid,
     'submittedAt': FieldValue.serverTimestamp(),
   };
+
+  String get expectedReceiptNo =>
+      'R-$houseId-$taxYear'; //one payment per house per year
 
   factory Payment.fromMap(
     String id,
@@ -69,6 +78,9 @@ class Payment {
       submittedAt: (m['submittedAt'] as Timestamp?)?.toDate(),
       reason: m['reason'] as String?,
       receiptNo: m['receiptNo'] as String?,
+      verifiedBy: m['verifiedBy'] as String?,
+      verifiedAt: (m['verifiedAt'] as Timestamp?)?.toDate(),
+      txKey: m['txKey'] as String?,
       pendingWrite: pendingWrite,
     );
   }

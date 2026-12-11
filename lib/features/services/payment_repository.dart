@@ -30,7 +30,7 @@ class PaymentRepository {
       await write.timeout(const Duration(seconds: 4));
       return SaveOutcome.sent;
     } on TimeoutException {
-      return SaveOutcome.queued; // the SDK sends it when the phone is online
+      return SaveOutcome.queued;
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') {
         throw PaymentException(
@@ -64,5 +64,50 @@ class PaymentRepository {
           );
           return list;
         });
+  }
+
+  Future<SaveOutcome> resubmit({
+    required String uid,
+    required Payment payment,
+    required String phone,
+    required DateTime transferAt,
+  }) async {
+    final batch = _firestore.batch();
+    batch.update(_col.doc(payment.docId), {
+      'payerPhone': phone,
+      'transferAt': Timestamp.fromDate(transferAt),
+      'status': 'pending',
+      'submittedAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(_firestore.collection('auditLogs').doc(), {
+      'actorUid': uid,
+      'action': 'payment_resubmitted',
+      'targetType': 'payment',
+      'targetId': payment.docId,
+      'at': FieldValue.serverTimestamp(),
+      'details': {'from': payment.status.name},
+    });
+
+    final commit = batch.commit();
+    unawaited(
+      commit.catchError((Object e) {
+        debugPrint('Resubmit failed: $e');
+      }),
+    );
+    try {
+      await commit.timeout(const Duration(seconds: 4));
+      return SaveOutcome.sent;
+    } on TimeoutException {
+      return SaveOutcome.queued;
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw PaymentException(
+          'The server refused this. Change the phone or '
+          'the time, and check that the payment was not decided in the '
+          'meantime.',
+        );
+      }
+      rethrow;
+    }
   }
 }

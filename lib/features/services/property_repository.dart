@@ -101,6 +101,61 @@ class PropertyRepository {
       rethrow;
     }
   }
+
+  Stream<List<Property>> watchArea(String village, String section) => _col
+      .where('village', isEqualTo: village)
+      .where('section', isEqualTo: section)
+      .where('status', isEqualTo: 'approved')
+      .snapshots()
+      .map((s) => [for (final d in s.docs) Property.fromMap(d.id, d.data())]);
+
+  /// The agent corrects a rejected house and sends it again.
+  Future<SaveOutcome> resubmit(Property p, String uid) async {
+    final batch = _firestore.batch();
+    batch.update(_col.doc(p.houseId), {
+      'gps': GeoPoint(p.latitude, p.longitude),
+      'village': p.village,
+      'section': p.section,
+      'propertyClass': p.propertyClass,
+      'houseType': p.houseType ?? FieldValue.delete(),
+      'propertyType': p.propertyType ?? FieldValue.delete(),
+      'occupancyType': p.occupancyType,
+      'ownerPresent': p.ownerPresent,
+      'ownerName': p.ownerName,
+      'status': 'pending',
+      'resubmittedAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(_firestore.collection('auditLogs').doc(), {
+      'actorUid': uid,
+      'action': 'house_resubmitted',
+      'targetType': 'property',
+      'targetId': p.houseId,
+      'at': FieldValue.serverTimestamp(),
+      'details': <String, dynamic>{},
+    });
+
+    final commit = batch.commit();
+    unawaited(
+      commit.catchError((Object e) {
+        debugPrint('House resubmit failed: $e');
+      }),
+    );
+    try {
+      await commit.timeout(const Duration(seconds: 4));
+      return SaveOutcome.sent;
+    } on TimeoutException {
+      return SaveOutcome.queued;
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw RegisterException(
+          'The server refused this. Change something '
+          'the office asked for, and check that the house is still '
+          'rejected.',
+        );
+      }
+      rethrow;
+    }
+  }
 }
 
 class HouseLookup {

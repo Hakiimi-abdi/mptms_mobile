@@ -15,11 +15,17 @@ class SubmitPaymentScreen extends StatefulWidget {
     super.key,
     required this.lookup,
     required this.onSubmit,
+    this.initialHouseId,
+    this.initialTaxYear,
   });
 
   final Future<HouseLookup> Function(String houseId) lookup;
 
   final Future<String?> Function(Payment payment) onSubmit;
+
+  final String? initialHouseId;
+
+  final int? initialTaxYear;
 
   @override
   State<SubmitPaymentScreen> createState() => _SubmitPaymentScreenState();
@@ -38,6 +44,20 @@ class _SubmitPaymentScreenState extends State<SubmitPaymentScreen> {
   DateTime? _transferAt;
   String? _transferError;
   int _taxYear = DateTime.now().year;
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.initialHouseId;
+    if (id != null) {
+      _idCtrl.text = id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _find();
+      });
+    }
+    final y = widget.initialTaxYear;
+    if (y != null) _taxYear = y;
+  }
 
   @override
   void dispose() {

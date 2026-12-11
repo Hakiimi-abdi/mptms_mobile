@@ -10,7 +10,7 @@ void main() {
   });
 
   test('Friday is closed', () {
-    expect(isOfficeDay(DateTime(2026, 12, 4)), isFalse); // a Friday
+    expect(isOfficeDay(DateTime(2026, 12, 4)), isFalse);
     expect(isOfficeDay(DateTime(2026, 12, 5)), isTrue);
   });
 

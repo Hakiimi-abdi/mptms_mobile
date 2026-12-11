@@ -13,11 +13,13 @@ class RegisterHouseScreen extends StatefulWidget {
     this.onSubmit,
     this.initialVillage,
     this.suggestedHouseId,
+    this.existing,
   });
 
   final Future<String?> Function(Property property)? onSubmit;
   final String? initialVillage;
   final String? suggestedHouseId;
+  final Property? existing;
 
   @override
   State<RegisterHouseScreen> createState() => _RegisterHouseScreenState();
@@ -46,6 +48,8 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
   bool _locating = false;
   bool _saving = false;
 
+  bool get _editing => widget.existing != null;
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +58,22 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
     if (v != null && villages.contains(v)) _village = v;
     if (villages.length == 1) _village ??= villages.first;
     if (sections.length == 1) _section = sections.first;
+
+    final e = widget.existing;
+    if (e != null) {
+      _idCtrl.text = e.houseId;
+      _ownerCtrl.text = e.ownerName;
+      _village = villages.contains(e.village) ? e.village : null;
+      _section = sections.contains(e.section) ? e.section : null;
+      _class = propertyClasses.contains(e.propertyClass)
+          ? e.propertyClass
+          : null;
+      _houseType = e.houseType;
+      _propertyType = e.propertyType;
+      _occupancy = e.occupancyType;
+      _ownerPresent = e.ownerPresent;
+      _pos = CapturedLocation(e.latitude, e.longitude, -1);
+    }
   }
 
   @override
@@ -94,6 +114,20 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
     }
   }
 
+  bool _unchanged(Property p) {
+    final e = widget.existing!;
+    return p.latitude == e.latitude &&
+        p.longitude == e.longitude &&
+        p.village == e.village &&
+        p.section == e.section &&
+        p.propertyClass == e.propertyClass &&
+        p.houseType == e.houseType &&
+        p.propertyType == e.propertyType &&
+        p.occupancyType == e.occupancyType &&
+        p.ownerPresent == e.ownerPresent &&
+        p.ownerName == e.ownerName;
+  }
+
   Future<void> _save({required bool addAnother}) async {
     if (_saving) return;
     final formOk = _formKey.currentState!.validate();
@@ -129,6 +163,14 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
       ownerPresent: _ownerPresent,
       ownerName: _ownerCtrl.text.trim(),
     );
+
+    if (_editing && _unchanged(property)) {
+      _snack(
+        'Change what the office asked for before sending again.',
+        error: true,
+      );
+      return;
+    }
 
     setState(() => _saving = true);
     try {
@@ -249,7 +291,11 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Register house')),
+      appBar: AppBar(
+        title: Text(
+          _editing ? 'Fix ${widget.existing!.houseId}' : 'Register house',
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -263,10 +309,31 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_editing && widget.existing!.rejectReason != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.error.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Text(
+                          'Office: ${widget.existing!.rejectReason}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.4,
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     _title('House ID'),
                     TextFormField(
                       controller: _idCtrl,
-                      enabled: !_saving,
+                      enabled: !_saving && !_editing,
                       textCapitalization: TextCapitalization.characters,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
@@ -275,12 +342,13 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
                           RegExp(r'[A-Za-z0-9-]'),
                         ),
                       ],
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'House ID',
-                        helperText:
-                            'Type the full ID you will write on the house, '
-                            'for example CA-KU-0001.',
-                        prefixIcon: Icon(Icons.tag_rounded),
+                        helperText: _editing
+                            ? 'The house ID cannot be changed.'
+                            : 'Type the full ID you will write on the house, '
+                                  'for example CA-KU-0001.',
+                        prefixIcon: const Icon(Icons.tag_rounded),
                       ),
                       validator: (v) {
                         final s = (v ?? '').trim().toUpperCase();
@@ -407,13 +475,17 @@ class _RegisterHouseScreenState extends State<RegisterHouseScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text('Save'),
+                          : Text(_editing ? 'Send again' : 'Save'),
                     ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _saving ? null : () => _save(addAnother: true),
-                      child: const Text('Save and add another'),
-                    ),
+                    if (!_editing) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => _save(addAnother: true),
+                        child: const Text('Save and add another'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -443,10 +515,11 @@ class _LocationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = pos;
-    final good = p != null && p.accuracyMeters <= maxAccuracy;
+    final saved = p != null && p.accuracyMeters < 0;
+    final good = p != null && !saved && p.accuracyMeters <= maxAccuracy;
     final borderColor = error != null
         ? AppColors.error
-        : (good ? const Color(0xFF15803D) : Colors.grey.shade300);
+        : (good || saved ? const Color(0xFF15803D) : Colors.grey.shade300);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -464,7 +537,9 @@ class _LocationCard extends StatelessWidget {
                 p == null
                     ? Icons.location_searching_rounded
                     : Icons.location_on_rounded,
-                color: good ? const Color(0xFF15803D) : AppColors.textMuted,
+                color: (good || saved)
+                    ? const Color(0xFF15803D)
+                    : AppColors.textMuted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -473,7 +548,7 @@ class _LocationCard extends StatelessWidget {
                       ? 'Stand at the house, then capture its location.'
                       : '${p.latitude.toStringAsFixed(6)}, '
                             '${p.longitude.toStringAsFixed(6)}\n'
-                            'Accuracy ±${p.accuracyMeters.round()} m',
+                            '${p.accuracyMeters < 0 ? 'Saved location. Capture again only if it was wrong.' : 'Accuracy ±${p.accuracyMeters.round()} m'}',
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.4,
@@ -500,7 +575,9 @@ class _LocationCard extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.my_location_rounded),
-            label: Text(p == null ? 'Capture location' : 'Capture again'),
+            label: Text(
+              p == null || saved ? 'Capture location' : 'Capture again',
+            ),
           ),
         ],
       ),

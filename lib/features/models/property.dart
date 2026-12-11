@@ -19,6 +19,8 @@ class Property {
     this.createdBy,
     this.createdAt,
     this.rejectReason,
+    this.approvedBy,
+    this.approvedAt,
     this.pendingWrite = false,
   });
 
@@ -37,6 +39,8 @@ class Property {
   final String? createdBy;
   final DateTime? createdAt;
   final String? rejectReason;
+  final String? approvedBy;
+  final DateTime? approvedAt;
   final bool pendingWrite;
 
   Map<String, dynamic> toCreateMap(String uid) => {
@@ -80,6 +84,8 @@ class Property {
       createdBy: m['createdBy'] as String?,
       createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
       rejectReason: m['rejectReason'] as String?,
+      approvedBy: m['approvedBy'] as String?,
+      approvedAt: (m['approvedAt'] as Timestamp?)?.toDate(),
       pendingWrite: pendingWrite,
     );
   }

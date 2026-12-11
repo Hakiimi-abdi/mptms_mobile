@@ -16,12 +16,18 @@ class ReportCaseScreen extends StatefulWidget {
     super.key,
     required this.lookup,
     required this.onSubmit,
+    this.initialHouseId,
+    this.initialCategory,
+    this.messageHint,
   });
 
   final Future<HouseLookup> Function(String houseId) lookup;
 
-  /// Returns a note to show the agent, or null for the default message.
   final Future<String?> Function(CaseReport report) onSubmit;
+
+  final String? initialHouseId;
+  final String? initialCategory;
+  final String? messageHint;
 
   @override
   State<ReportCaseScreen> createState() => _ReportCaseScreenState();
@@ -42,8 +48,22 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
   String? _category;
   bool _wantsAppointment = false;
   DateTime? _date;
-  int? _slot; // minutes after midnight
+  int? _slot;
   String? _appointmentError;
+
+  @override
+  void initState() {
+    super.initState();
+    final cat = widget.initialCategory;
+    if (cat != null && caseCategories.containsKey(cat)) _category = cat;
+    final id = widget.initialHouseId;
+    if (id != null) {
+      _idCtrl.text = id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _find();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -138,7 +158,7 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     if (picked == null || !mounted) return;
     setState(() {
       _date = picked;
-      _slot = null; // slots depend on the day
+      _slot = null;
       _appointmentError = null;
     });
   }
@@ -338,8 +358,9 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
                         maxLines: 6,
                         maxLength: 1000,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Write the complaint',
+                          hintText: widget.messageHint,
                           alignLabelWithHint: true,
                         ),
                         validator: (v) => (v ?? '').trim().length < 5

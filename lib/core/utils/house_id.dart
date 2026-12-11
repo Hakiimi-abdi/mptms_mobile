@@ -1,5 +1,3 @@
-/// 'CA-KU-0042' -> 'CA-KU-0043'. Keeps the prefix and the zero padding.
-/// Returns '' when the ID does not end in a number.
 String incrementHouseId(String id) {
   final m = RegExp(r'^(.*?)(\d+)$').firstMatch(id.trim());
   if (m == null) return '';

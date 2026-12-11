@@ -38,7 +38,6 @@ final myCasesProvider = StreamProvider.autoDispose<List<CaseReport>>((ref) {
   return ref.watch(caseRepositoryProvider).watchMine(uid);
 });
 
-/// Everything the agent has submitted, newest first.
 final mySubmissionsProvider =
     Provider.autoDispose<AsyncValue<List<Submission>>>((ref) {
       final props = ref.watch(myPropertiesProvider);

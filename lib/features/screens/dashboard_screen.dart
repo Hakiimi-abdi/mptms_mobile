@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mptms_mobile/features/models/submission.dart';
 import 'package:mptms_mobile/features/providers/auth_provider.dart';
 import 'package:mptms_mobile/features/providers/property_provider.dart';
+import 'package:mptms_mobile/features/screens/cases_tab.dart';
 import 'package:mptms_mobile/features/screens/home_tab_screen.dart';
+import 'package:mptms_mobile/features/screens/payment_detail_screen.dart';
+import 'package:mptms_mobile/features/screens/payments_tab.dart';
 import 'package:mptms_mobile/features/screens/register_house_screen.dart';
 import 'package:mptms_mobile/features/screens/report_case_screen.dart';
 import 'package:mptms_mobile/features/screens/submission_list_tab_screen.dart';
@@ -20,7 +23,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _index = 0;
 
-  static const _titles = ['MPTMS Field', 'Houses', 'Payments'];
+  static const _titles = ['MPTMS Field', 'Houses', 'Payments', 'Cases'];
 
   Future<void> _openRegisterHouse() async {
     final uid = ref.read(authStateProvider).value?.uid;
@@ -51,7 +54,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
   }
 
-  Future<void> _openSubmitPayment() async {
+  Future<void> _openSubmitPayment({String? houseId, int? year}) async {
     final uid = ref.read(authStateProvider).value?.uid;
     if (uid == null) return;
     final houses = ref.read(propertyRepositoryProvider);
@@ -61,6 +64,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       MaterialPageRoute(
         builder: (_) => SubmitPaymentScreen(
           lookup: houses.lookup,
+          initialHouseId: houseId,
+          initialTaxYear: year,
           onSubmit: (payment) async {
             final outcome = await payments.create(payment, uid);
             return outcome == SaveOutcome.queued
@@ -143,8 +148,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onRegisterHouse: _openRegisterHouse,
             onViewHouses: () => setState(() => _index = 1),
             onSubmitPayment: _openSubmitPayment,
-            onComplaint: _openCase,
+            onComplaint: () => setState(() => _index = 3),
           ),
+
           SubmissionListTab(
             kind: SubmissionKind.property,
             emptyText: 'No houses yet. Tap Register house to add one.',
@@ -152,13 +158,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             actionIcon: Icons.add_home_work_rounded,
             onAction: _openRegisterHouse,
           ),
-          SubmissionListTab(
-            kind: SubmissionKind.payment,
-            emptyText: 'No payments yet. Tap Submit payment to add one.',
-            actionLabel: 'Submit payment',
-            actionIcon: Icons.receipt_long_rounded,
-            onAction: _openSubmitPayment,
+          PaymentsTab(
+            onSubmitPayment: () => _openSubmitPayment(),
+            onPayHouse: (id, year) =>
+                _openSubmitPayment(houseId: id, year: year),
+            onOpenPayment: (docId) => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PaymentDetailScreen(docId: docId),
+              ),
+            ),
           ),
+          CasesTab(onNewCase: _openCase),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -179,6 +189,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             icon: Icon(Icons.payments_outlined),
             selectedIcon: Icon(Icons.payments_rounded),
             label: 'Payments',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.support_agent_outlined),
+            selectedIcon: Icon(Icons.support_agent_rounded),
+            label: 'Cases',
           ),
         ],
       ),

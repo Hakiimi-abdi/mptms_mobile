@@ -18,7 +18,7 @@ class RateInfo {
 }
 
 const houseTypes = {
-  'sar_degan': RateInfo('Sar/Degan', 50),
+  'sar_degan': RateInfo('Sar/Deegaan', 50),
   'bacweyne': RateInfo('Bacweyne', 20),
 };
 

@@ -14,7 +14,10 @@ class CaseReport {
     this.status = CaseStatus.received,
     this.reply,
     this.scheduledAt,
+    this.submittedBy,
     this.submittedAt,
+    this.handledBy,
+    this.handledAt,
     this.pendingWrite = false,
   });
 
@@ -28,7 +31,10 @@ class CaseReport {
   final CaseStatus status;
   final String? reply;
   final DateTime? scheduledAt;
+  final String? submittedBy;
   final DateTime? submittedAt;
+  final String? handledBy;
+  final DateTime? handledAt;
   final bool pendingWrite;
 
   Map<String, dynamic> toCreateMap(String uid) => {
@@ -63,7 +69,10 @@ class CaseReport {
       ),
       reply: m['reply'] as String?,
       scheduledAt: (m['scheduledAt'] as Timestamp?)?.toDate(),
+      submittedBy: m['submittedBy'] as String?,
       submittedAt: (m['submittedAt'] as Timestamp?)?.toDate(),
+      handledBy: m['handledBy'] as String?,
+      handledAt: (m['handledAt'] as Timestamp?)?.toDate(),
       pendingWrite: pendingWrite,
     );
   }
